@@ -1,3 +1,16 @@
+// Reads an error response ONCE (a response body can only be read one time)
+async function readErrorMessage(response, fallback) {
+    let raw = "";
+    try { raw = await response.text(); } catch (_) {}
+    if (!raw) return fallback;
+    try {
+        const obj = JSON.parse(raw);
+        return obj.message || obj.detail || obj.error || fallback;
+    } catch (_) {
+        return raw.length < 200 ? raw : fallback;
+    }
+}
+
 // =========================================================
 // SABIPAY FRONTEND APPLICATION
 // =========================================================
@@ -113,12 +126,7 @@ if (signupForm) {
         .then(async response => {
             if (!response.ok) {
                 let errMsg = "Registration failed";
-                try {
-                    const errObj = await response.json();
-                    errMsg = errObj.message || errObj.detail || errMsg;
-                } catch (_) {
-                    errMsg = (await response.text()) || errMsg;
-                }
+                errMsg = await readErrorMessage(response, errMsg);
                 throw new Error(errMsg);
             }
             return response.json();
@@ -170,12 +178,7 @@ if (loginForm) {
         .then(async response => {
             if (!response.ok) {
                 let errMsg = "Incorrect email or password.";
-                try {
-                    const errObj = await response.json();
-                    errMsg = errObj.message || errMsg;
-                } catch (_) {
-                    errMsg = (await response.text()) || errMsg;
-                }
+                errMsg = await readErrorMessage(response, errMsg);
                 throw new Error(errMsg);
             }
             return response.json();
@@ -453,12 +456,7 @@ if (transferForm) {
 
             if (!response.ok) {
                 let errMsg = "Transfer failed";
-                try {
-                    const err = await response.json();
-                    errMsg = err.message || err.detail || errMsg;
-                } catch (_) {
-                    errMsg = (await response.text()) || errMsg;
-                }
+                errMsg = await readErrorMessage(response, errMsg);
                 alert(errMsg);
                 return;
             }
@@ -559,12 +557,7 @@ if (fundWalletForm) {
         .then(async response => {
             if (!response.ok) {
                 let errMsg = "Funding failed";
-                try {
-                    const errObj = await response.json();
-                    errMsg = errObj.message || errObj.detail || errMsg;
-                } catch (_) {
-                    errMsg = (await response.text()) || errMsg;
-                }
+                errMsg = await readErrorMessage(response, errMsg);
                 throw new Error(errMsg);
             }
             return response.json();
@@ -648,12 +641,7 @@ if (resetPinForm) {
 
             if (!res.ok) {
                 let errMsg = "PIN reset failed";
-                try {
-                    const err = await res.json();
-                    errMsg = err.message || errMsg;
-                } catch (_) {
-                    errMsg = (await res.text()) || errMsg;
-                }
+                errMsg = await readErrorMessage(res, errMsg);
                 alert(errMsg);
                 return;
             }
@@ -915,12 +903,7 @@ if (serviceForm) {
 
             if (!res.ok) {
                 let errMsg = "Service request failed";
-                try {
-                    const err = await res.json();
-                    errMsg = err.message || errMsg;
-                } catch (_) {
-                    errMsg = (await res.text()) || errMsg;
-                }
+                errMsg = await readErrorMessage(res, errMsg);
                 alert(errMsg);
                 return;
             }
@@ -1024,12 +1007,7 @@ if (claimRewardBtn) {
 
             if (!res.ok) {
                 let errMsg = "Failed to convert rewards";
-                try {
-                    const err = await res.json();
-                    errMsg = err.message || errMsg;
-                } catch (_) {
-                    errMsg = (await res.text()) || errMsg;
-                }
+                errMsg = await readErrorMessage(res, errMsg);
                 alert(errMsg);
                 claimRewardBtn.disabled = false;
                 claimRewardBtn.textContent = "Claim Reward to Wallet";
